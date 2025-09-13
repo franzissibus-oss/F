@@ -1,0 +1,316 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Advanced Vocabulary Interactive Quiz</title>
+<style>
+  :root{
+    --bg:#0f172a;
+    --card:#111827;
+    --muted:#94a3b8;
+    --accent:#06b6d4;
+    --success:#10b981;
+    --danger:#ef4444;
+    --glass: rgba(255,255,255,0.03);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  body{
+    margin:0;
+    background: linear-gradient(180deg,#071029 0%, #071827 100%);
+    color: #e6eef6;
+    -webkit-font-smoothing:antialiased;
+  }
+  .container{max-width:980px;margin:28px auto;padding:24px;}
+  header{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+  h1{margin:0;font-size:22px;letter-spacing:-0.2px}
+  p.lead{margin:0;color:var(--muted)}
+  .card{background:var(--card);border-radius:12px;padding:18px;margin-bottom:18px;box-shadow:0 6px 20px rgba(2,6,23,0.6)}
+  .section-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .defs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .def{background:var(--glass);padding:10px;border-radius:8px;font-size:14px;display:flex;align-items:center;justify-content:space-between}
+  select, input[type="text"], textarea{background:#0b1220;border:1px solid rgba(255,255,255,0.04);color:#e6eef6;padding:8px;border-radius:6px;min-width:160px}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .fill-list{display:flex;flex-direction:column;gap:8px}
+  .btn{background:var(--accent);border:none;color:#042027;padding:10px 14px;border-radius:8px;font-weight:600;cursor:pointer}
+  .btn.secondary{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+  .result{padding:12px;border-radius:8px;margin-top:12px}
+  .correct{background:linear-gradient(90deg, rgba(16,185,129,0.12), rgba(16,185,129,0.04));border:1px solid rgba(16,185,129,0.12);color:var(--success)}
+  .wrong{background:linear-gradient(90deg, rgba(239,68,68,0.08), rgba(239,68,68,0.02));border:1px solid rgba(239,68,68,0.08);color:var(--danger)}
+  footer{color:var(--muted);font-size:13px;margin-top:8px}
+  small.hint{color:var(--muted)}
+  .answers {margin-top:12px;display:none}
+  .show {display:block}
+  @media (max-width:700px){ .defs{grid-template-columns:1fr} .grid-2{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Advanced Vocabulary Interactive Quiz</h1>
+      <p class="lead">30 advanced-level adjectives — matching, fill-in-the-blanks, and synonyms/antonyms. Instant feedback.</p>
+    </div>
+  </header>
+
+  <div class="card" id="section-matching">
+    <div class="section-title"><strong>Exercise A — Matching (15)</strong><button class="btn" id="resetMatching">Reset</button></div>
+    <p class="hint">Choose the best word for each definition from the dropdowns.</p>
+    <div class="defs" id="matching-list">
+      <!-- populated by JS -->
+    </div>
+    <div style="margin-top:12px">
+      <button class="btn" id="checkMatching">Check Matching</button>
+      <button class="btn secondary" id="showMatchingAnswers">Show Answers</button>
+      <div id="matching-result" class="result" style="display:none"></div>
+      <div id="matching-answers" class="answers"></div>
+    </div>
+  </div>
+
+  <div class="card" id="section-fill">
+    <div class="section-title"><strong>Exercise B — Fill in the Blanks (10)</strong><button class="btn" id="resetFill">Reset</button></div>
+    <p class="hint">Type the most suitable word from the selected 30-word list (one word per blank).</p>
+    <div class="fill-list" id="fill-list">
+      <!-- populated by JS -->
+    </div>
+    <div style="margin-top:12px">
+      <button class="btn" id="checkFill">Check Blanks</button>
+      <button class="btn secondary" id="showFillAnswers">Show Answers</button>
+      <div id="fill-result" class="result" style="display:none"></div>
+      <div id="fill-answers" class="answers"></div>
+    </div>
+  </div>
+
+  <div class="card" id="section-syn">
+    <div class="section-title"><strong>Exercise C — Synonyms & Antonyms (5)</strong></div>
+    <p class="hint">Provide one synonym and one antonym for each word.</p>
+    <div class="grid-2" id="syn-list">
+      <!-- populated by JS -->
+    </div>
+    <div style="margin-top:12px">
+      <button class="btn" id="checkSyn">Check Syn/Ant</button>
+      <div id="syn-result" class="result" style="display:none"></div>
+      <div id="syn-answers" class="answers"></div>
+    </div>
+  </div>
+
+  <div style="text-align:right"><button class="btn secondary" id="showAllAnswers">Reveal All Answers</button></div>
+
+  <footer>
+    <p>Words used (30): Adventurous, Ambitious, Articulate, Boastful, Brave, Cautious, Compassionate, Conceited, Confident, Considerate, Courageous, Creative, Curious, Defiant, Determined, Devout, Diligent, Generous, Humble, Imaginative, Independent, Manipulative, Materialistic, Mature, Opinionated, Outgoing, Perfectionist, Rebellious, Reliable, Witty.</p>
+  </footer>
+</div>
+
+<script>
+const WORDS = ["Adventurous","Ambitious","Articulate","Boastful","Brave","Cautious","Compassionate","Conceited","Confident","Considerate","Courageous","Creative","Curious","Defiant","Determined","Devout","Diligent","Generous","Humble","Imaginative","Independent","Manipulative","Materialistic","Mature","Opinionated","Outgoing","Perfectionist","Rebellious","Reliable","Witty"];
+
+// Matching definitions and correct word indexes
+const MATCHING_ITEMS = [
+  {def:"Expressing ideas clearly and effectively in speech or writing", answer:"Articulate"},
+  {def:"Strongly religious or pious", answer:"Devout"},
+  {def:"Ready to take risks or try new things", answer:"Adventurous"},
+  {def:"Showing excessive pride in oneself or abilities", answer:"Conceited"},
+  {def:"Full of determination; not giving up easily", answer:"Determined"},
+  {def:"Treating others with kindness and empathy", answer:"Compassionate"},
+  {def:"Preferring careful planning to rash action", answer:"Cautious"},
+  {def:"Able to think of new and interesting ideas", answer:"Creative"},
+  {def:"Very talkative about one’s own achievements", answer:"Boastful"},
+  {def:"Friendly, confident, and sociable", answer:"Outgoing"},
+  {def:"Shows deep generosity, freely giving time or resources", answer:"Generous"},
+  {def:"Puts others before oneself; not arrogant", answer:"Humble"},
+  {def:"Has strong opinions and isn’t afraid to voice them", answer:"Opinionated"},
+  {def:"Reliable; can be counted on", answer:"Reliable"},
+  {def:"Resists authority or control", answer:"Defiant"}
+];
+
+const FILL_ITEMS = [
+  {sent:"Despite facing numerous failures, Aisha remained __________ in her pursuit of medical school.", answer:"Determined"},
+  {sent:"The __________ child asked endless questions about how airplanes fly.", answer:"Curious"},
+  {sent:"Luis is so __________ that he secretly steers conversations to get what he wants.", answer:"Manipulative"},
+  {sent:"A truly __________ person admits mistakes and doesn’t brag about successes.", answer:"Humble"},
+  {sent:"Their __________ performance during the debate impressed even their rivals.", answer:"Articulate"},
+  {sent:"As an __________ entrepreneur, Maya invests boldly in experimental technologies.", answer:"Adventurous"},
+  {sent:"The community trusts Rahul because he is incredibly __________; he keeps every promise.", answer:"Reliable"},
+  {sent:"Some critics dismiss her as too __________ for focusing on luxury brands.", answer:"Materialistic"},
+  {sent:"Claire’s __________ spirit inspired the whole group to climb the mountain.", answer:"Brave"},
+  {sent:"Even when disagreeing, he remains __________ and respectful.", answer:"Considerate"}
+];
+
+const SYN_ITEMS = [
+  {word:"Ambitious", syns:["driven","aspiring"], ants:["complacent","unambitious"]},
+  {word:"Devout", syns:["pious","religious"], ants:["irreligious","secular"]},
+  {word:"Perfectionist", syns:["meticulous","fastidious"], ants:["careless","sloppy"]},
+  {word:"Rebellious", syns:["defiant","mutinous"], ants:["obedient","compliant"]},
+  {word:"Witty", syns:["clever","sharp"], ants:["dull","stupid"]}
+];
+
+// utility
+function el(tag, attrs={}, txt=""){ const e=document.createElement(tag); for(let k in attrs) e.setAttribute(k,attrs[k]); if(txt) e.textContent=txt; return e; }
+
+// Populate matching
+const matchingList = document.getElementById("matching-list");
+MATCHING_ITEMS.forEach((m, i)=>{
+  const div = el("div",{class:"def"});
+  const left = el("div",{}); left.textContent = (i+1)+". "+m.def;
+  const select = el("select",{"data-index":i});
+  const emptyOpt = el("option",{"value":""},"-- choose --");
+  select.appendChild(emptyOpt);
+  WORDS.forEach(w=>{
+    const o = el("option",{"value":w}, w);
+    select.appendChild(o);
+  });
+  div.appendChild(left);
+  div.appendChild(select);
+  matchingList.appendChild(div);
+});
+
+// populate fill
+const fillList = document.getElementById("fill-list");
+FILL_ITEMS.forEach((f,i)=>{
+  const wrapper = el("div",{"style":"display:flex;gap:8px;align-items:center;flex-wrap:wrap"});
+  const label = el("label",{} , (i+1)+". "+f.sent.replace("__________",""));
+  const input = el("input",{"type":"text","data-index":i,"placeholder":"Type a word"});
+  wrapper.appendChild(label);
+  wrapper.appendChild(input);
+  fillList.appendChild(wrapper);
+});
+
+// populate syn list
+const synList = document.getElementById("syn-list");
+SYN_ITEMS.forEach((s,i)=>{
+  const box = el("div",{"class":"card","style":"background:transparent;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03)"});
+  const title = el("div",{} , (i+1)+". "+s.word);
+  const synLabel = el("div",{"style":"margin-top:8px;font-size:13px;color:var(--muted)"},"Synonym:");
+  const synInput = el("input",{"data-index":i,"data-type":"syn","placeholder":"one synonym"});
+  const antLabel = el("div",{"style":"margin-top:8px;font-size:13px;color:var(--muted)"},"Antonym:");
+  const antInput = el("input",{"data-index":i,"data-type":"ant","placeholder":"one antonym"});
+  box.appendChild(title); box.appendChild(synLabel); box.appendChild(synInput); box.appendChild(antLabel); box.appendChild(antInput);
+  synList.appendChild(box);
+});
+
+// Check matching
+document.getElementById("checkMatching").onclick = ()=>{
+  let correct=0;
+  MATCHING_ITEMS.forEach((m,i)=>{
+    const sel = document.querySelector('select[data-index="'+i+'"]');
+    const val = sel.value.trim();
+    const parent = sel.parentElement;
+    if(val && val.toLowerCase() === m.answer.toLowerCase()){
+      sel.style.outline = "2px solid rgba(16,185,129,0.25)";
+      correct++;
+    } else {
+      sel.style.outline = "2px solid rgba(239,68,68,0.18)";
+    }
+  });
+  const res = document.getElementById("matching-result");
+  res.style.display = "block";
+  res.className = "result";
+  if(correct === MATCHING_ITEMS.length){
+    res.classList.add("correct");
+    res.textContent = `Perfect! ${correct}/${MATCHING_ITEMS.length} correct.`;
+  } else {
+    res.classList.add("wrong");
+    res.textContent = `${correct}/${MATCHING_ITEMS.length} correct. Review highlighted items.`;
+  }
+};
+
+// show matching answers
+document.getElementById("showMatchingAnswers").onclick = ()=>{
+  const container = document.getElementById("matching-answers");
+  container.innerHTML = "<strong>Answers:</strong><ol>";
+  MATCHING_ITEMS.forEach(m=> container.innerHTML += `<li>${m.answer} — ${m.def}</li>`);
+  container.innerHTML += "</ol>";
+  container.classList.add("show");
+};
+
+// reset matching
+document.getElementById("resetMatching").onclick = ()=>{
+  document.querySelectorAll('#matching-list select').forEach(s=>{ s.value=""; s.style.outline=""; });
+  document.getElementById("matching-result").style.display="none";
+  document.getElementById("matching-answers").classList.remove("show");
+};
+
+// check fill
+document.getElementById("checkFill").onclick = ()=>{
+  let correct=0;
+  FILL_ITEMS.forEach((f,i)=>{
+    const input = document.querySelector('input[data-index="'+i+'"]');
+    const val = input.value.trim().toLowerCase();
+    if(val === f.answer.toLowerCase()){
+      input.style.outline = "2px solid rgba(16,185,129,0.25)";
+      correct++;
+    } else {
+      input.style.outline = "2px solid rgba(239,68,68,0.18)";
+    }
+  });
+  const res = document.getElementById("fill-result");
+  res.style.display="block";
+  res.className="result";
+  if(correct === FILL_ITEMS.length){
+    res.classList.add("correct"); res.textContent = `Great job! ${correct}/${FILL_ITEMS.length} correct.`;
+  } else {
+    res.classList.add("wrong"); res.textContent = `${correct}/${FILL_ITEMS.length} correct. Keep going!`;
+  }
+};
+
+// show fill answers
+document.getElementById("showFillAnswers").onclick = ()=>{
+  const container = document.getElementById("fill-answers");
+  container.innerHTML = "<strong>Answers:</strong><ol>";
+  FILL_ITEMS.forEach(f=> container.innerHTML += `<li>${f.answer} — ${f.sent.replace("__________","______")}</li>`);
+  container.innerHTML += "</ol>";
+  container.classList.add("show");
+};
+
+// reset fill
+document.getElementById("resetFill").onclick = ()=>{
+  document.querySelectorAll('#fill-list input').forEach(i=>{ i.value=""; i.style.outline=""; });
+  document.getElementById("fill-result").style.display="none";
+  document.getElementById("fill-answers").classList.remove("show");
+};
+
+// check syn
+document.getElementById("checkSyn").onclick = ()=>{
+  let score=0;
+  SYN_ITEMS.forEach((s,i)=>{
+    const synInput = document.querySelector('input[data-index="'+i+'"][data-type="syn"]');
+    const antInput = document.querySelector('input[data-index="'+i+'"][data-type="ant"]');
+    const synVal = (synInput.value||"").trim().toLowerCase();
+    const antVal = (antInput.value||"").trim().toLowerCase();
+    const synOk = s.syns.some(x=> x.toLowerCase() === synVal );
+    const antOk = s.ants.some(x=> x.toLowerCase() === antVal );
+    synInput.style.outline = synOk ? "2px solid rgba(16,185,129,0.25)" : "2px solid rgba(239,68,68,0.18)";
+    antInput.style.outline = antOk ? "2px solid rgba(16,185,129,0.25)" : "2px solid rgba(239,68,68,0.18)";
+    score += (synOk?1:0) + (antOk?1:0);
+  });
+  const total = SYN_ITEMS.length*2;
+  const res = document.getElementById("syn-result");
+  res.style.display="block"; res.className="result";
+  if(score === total){ res.classList.add("correct"); res.textContent = `Nice — ${score}/${total} points.`; }
+  else { res.classList.add("wrong"); res.textContent = `${score}/${total} points. Check highlighted boxes.`; }
+  // show model answers
+  const container = document.getElementById("syn-answers");
+  container.innerHTML = "<strong>Model Answers:</strong><ol>";
+  SYN_ITEMS.forEach(s=> container.innerHTML += `<li>${s.word} — Synonyms: ${s.syns.join(", ")} | Antonyms: ${s.ants.join(", ")}</li>`);
+  container.innerHTML += "</ol>";
+  container.classList.add("show");
+};
+
+// reveal all
+document.getElementById("showAllAnswers").onclick = ()=>{
+  document.getElementById("showMatchingAnswers").click();
+  document.getElementById("showFillAnswers").click();
+  document.getElementById("checkSyn").click();
+  window.scrollTo({top:0,behavior:"smooth"});
+};
+
+// small UX: allow Enter to check syn when typing last field
+document.querySelectorAll('#syn-list input').forEach(inp=>{
+  inp.addEventListener('keydown', e=>{
+    if(e.key === 'Enter'){ document.getElementById("checkSyn").click(); e.preventDefault(); }
+  });
+});
+</script>
+</body>
+</html>
